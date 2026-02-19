@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Social Computing — Interactive Presentation</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f0e8;
+    --surface: #ede8df;
+    --card-bg: #ffffff;
+    --border: #d8d0c0;
+    --border-dark: #bfb49e;
+    --ink: #1a1410;
+    --ink-mid: #4a4035;
+    --ink-light: #8a7d6a;
+    --rose: #c94f3a;
+    --rose-light: #e8856f;
+    --rose-bg: rgba(201,79,58,0.08);
+    --teal: #1d7a6e;
+    --teal-light: #2a9e8f;
+    --teal-bg: rgba(29,122,110,0.08);
+    --gold: #b8860b;
+    --gold-bg: rgba(184,134,11,0.08);
+    --blue: #2a4f8a;
+    --blue-bg: rgba(42,79,138,0.08);
+    --serif: 'Syne', sans-serif;
+    --body: 'DM Sans', sans-serif;
+    --mono: 'DM Mono', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--body);
+    overflow: hidden;
+  }
+
+  /* ── Deck ── */
+  .deck {
+    width: 100vw;
+    height: 100vh;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* ── Subtle noise texture via SVG filter ── */
+  .deck::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.5;
+  }
+
+  /* ── Slides ── */
+  .slide {
+    position: absolute;
+    inset: 0;
+    padding: 52px 64px 90px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    opacity: 0;
+    transform: translateX(40px);
+    pointer-events: none;
+    transition: opacity 0.45s cubic-bezier(.4,0,.2,1), transform 0.45s cubic-bezier(.4,0,.2,1);
+    z-index: 1;
+  }
+  .slide.active {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: all;
+  }
+  .slide.exit-left {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+
+  /* ── Progress bar ── */
+  .progress {
+    position: fixed;
+    top: 0; left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--rose), var(--teal));
+    transition: width 0.4s ease;
+    z-index: 200;
+    border-radius: 0 2px 2px 0;
+  }
+
+  /* ── Navigation ── */
+  .nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: 64px;
+    background: rgba(245,240,232,0.92);
+    border-top: 1px solid var(--border);
+    backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 40px;
+    z-index: 100;
+  }
+  .nav-left { display: flex; align-items: center; gap: 8px; }
+  .nav-btn {
+    background: none;
+    border: 1px solid var(--border-dark);
+    color: var(--ink-mid);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    padding: 7px 20px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .nav-btn:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .nav-counter {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-light);
+    margin: 0 12px;
+  }
+  .nav-dots { display: flex; gap: 5px; }
+  .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--border-dark);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .dot.active { background: var(--rose); transform: scale(1.3); }
+  .nav-title {
+    font-family: var(--serif);
+    font-size: 12px;
+    color: var(--ink-light);
+    letter-spacing: 0.06em;
+  }
+
+  /* ── Type ── */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--rose);
+    margin-bottom: 18px;
+  }
+  .chip::before {
+    content: '';
+    width: 20px; height: 1px;
+    background: var(--rose);
+  }
+
+  h1.hero {
+    font-family: var(--serif);
+    font-size: clamp(44px, 6vw, 80px);
+    font-weight: 800;
+    line-height: 1.0;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+  }
+  h2.title {
+    font-family: var(--serif);
+    font-size: clamp(26px, 3.2vw, 44px);
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--ink);
+    margin-bottom: 28px;
+  }
+  .rose { color: var(--rose); }
+  .teal { color: var(--teal); }
+  .gold { color: var(--gold); }
+
+  p.body-lg {
+    font-size: 16px;
+    line-height: 1.8;
+    color: var(--ink-mid);
+    font-weight: 300;
+    max-width: 620px;
+  }
+
+  /* ── Cards ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; }
+
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 22px;
+    position: relative;
+    transition: box-shadow 0.2s, transform 0.2s;
+  }
+  .card:hover {
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    transform: translateY(-2px);
+  }
+  .card-tag {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .card h3 {
+    font-family: var(--serif);
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: var(--ink);
+    line-height: 1.3;
+  }
+  .card p {
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--ink-light);
+    font-weight: 300;
+  }
+  .card-rose { border-top: 3px solid var(--rose); }
+  .card-teal { border-top: 3px solid var(--teal); }
+  .card-gold { border-top: 3px solid var(--gold); }
+  .card-blue { border-top: 3px solid var(--blue); }
+  .card-rose .card-tag { color: var(--rose); }
+  .card-teal .card-tag { color: var(--teal); }
+  .card-gold .card-tag { color: var(--gold); }
+  .card-blue .card-tag { color: var(--blue); }
+
+  /* ── Code ── */
+  .code-block {
+    background: var(--ink);
+    border-radius: 10px;
+    padding: 20px 24px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.8;
+    color: #c8c0b0;
+    overflow-x: auto;
+  }
+  .code-block .kw { color: #e8856f; }
+  .code-block .fn { color: #6ec4bc; }
+  .code-block .str { color: #d4a855; }
+  .code-block .cm { color: #5a5448; font-style: italic; }
+  .code-block .num { color: #b8d4a0; }
+
+  /* ── Split layout ── */
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 52px; align-items: center; }
+  .split-3-2 { display: grid; grid-template-columns: 3fr 2fr; gap: 48px; align-items: start; }
+
+  /* ── Callout ── */
+  .callout {
+    border-left: 3px solid var(--rose);
+    background: var(--rose-bg);
+    border-radius: 0 8px 8px 0;
+    padding: 16px 22px;
+    margin-top: 18px;
+  }
+  .callout p { font-size: 13.5px; line-height: 1.7; color: var(--ink-mid); }
+  .callout-teal { border-color: var(--teal); background: var(--teal-bg); }
+  .callout-gold { border-color: var(--gold); background: var(--gold-bg); }
+
+  /* ── Timeline ── */
+  .timeline { display: flex; flex-direction: column; gap: 2px; position: relative; }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 15px; top: 10px; bottom: 10px;
+    width: 1px;
+    background: linear-gradient(to bottom, var(--rose), var(--teal), var(--gold));
+  }
+  .tl-row {
+    display: flex;
+    gap: 18px;
+    align-items: flex-start;
+    padding: 8px 0;
+  }
+  .tl-dot {
+    width: 31px; height: 31px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 2px solid var(--rose);
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--rose);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    z-index: 1;
+    letter-spacing: -0.02em;
+  }
+  .tl-content h4 { font-family: var(--serif); font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+  .tl-content p { font-size: 12.5px; line-height: 1.55; color: var(--ink-light); }
+
+  /* ── Table ── */
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  thead tr { border-bottom: 2px solid var(--border-dark); }
+  th {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-light);
+    padding: 10px 14px;
+    text-align: left;
+  }
+  td { padding: 9px 14px; border-bottom: 1px solid var(--border); color: var(--ink-mid); line-height: 1.5; }
+  td:first-child { color: var(--ink); font-weight: 500; font-family: var(--serif); }
+  tr:hover td { background: rgba(201,79,58,0.04); }
+
+  /* ── Tags row ── */
+  .tag-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 22px; }
+  .tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 5px 13px;
+    border: 1px solid var(--border-dark);
+    border-radius: 3px;
+    color: var(--ink-light);
+    letter-spacing: 0.05em;
+    background: var(--card-bg);
+  }
+
+  /* ── Metric ── */
+  .metric-row { display: flex; gap: 14px; }
+  .metric {
+    flex: 1;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    text-align: center;
+  }
+  .metric-val {
+    font-family: var(--serif);
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--rose);
+    line-height: 1;
+    margin-bottom: 5px;
+  }
+  .metric-lbl { font-family: var(--mono); font-size: 9px; color: var(--ink-light); letter-spacing: 0.12em; text-transform: uppercase; }
+
+  /* ── Decorative large text ── */
+  .bg-word {
+    position: absolute;
+    font-family: var(--serif);
+    font-weight: 800;
+    font-size: 200px;
+    color: rgba(26,20,16,0.04);
+    right: -30px;
+    bottom: 40px;
+    letter-spacing: -0.05em;
+    user-select: none;
+    pointer-events: none;
+    line-height: 1;
+  }
+
+  /* ── AI badge ── */
+  .ai-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--teal-bg);
+    border: 1px solid rgba(29,122,110,0.25);
+    border-radius: 4px;
+    padding: 4px 12px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--teal);
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+  }
+  .ai-dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--teal);
+    animation: blink 1.4s ease infinite;
+  }
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.2; }
+  }
+
+  /* ── Node graph decorative SVG ── */
+  .graph-deco {
+    position: absolute;
+    right: 48px;
+    top: 50%;
+    transform: translateY(-50%);
+    opacity: 0.12;
+    pointer-events: none;
+  }
+
+  /* ── Cover decorative circles ── */
+  .cover-circles {
+    position: absolute;
+    right: -100px;
+    top: -100px;
+    width: 600px;
+    height: 600px;
+    pointer-events: none;
+  }
+
+  /* ── Animations ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .slide.active .card { animation: fadeUp 0.4s ease both; }
+  .slide.active .card:nth-child(1) { animation-delay: 0.04s; }
+  .slide.active .card:nth-child(2) { animation-delay: 0.10s; }
+  .slide.active .card:nth-child(3) { animation-delay: 0.16s; }
+  .slide.active .card:nth-child(4) { animation-delay: 0.22s; }
+  .slide.active .card:nth-child(5) { animation-delay: 0.28s; }
+  .slide.active .card:nth-child(6) { animation-delay: 0.34s; }
+  .slide.active .tl-row { animation: fadeUp 0.35s ease both; }
+  .slide.active .tl-row:nth-child(1) { animation-delay: 0.04s; }
+  .slide.active .tl-row:nth-child(2) { animation-delay: 0.12s; }
+  .slide.active .tl-row:nth-child(3) { animation-delay: 0.20s; }
+  .slide.active .tl-row:nth-child(4) { animation-delay: 0.28s; }
+  .slide.active .tl-row:nth-child(5) { animation-delay: 0.36s; }
+
+  /* ── scrollable inner ── */
+  .inner { overflow-y: auto; max-height: calc(100vh - 160px); scrollbar-width: none; }
+  .inner::-webkit-scrollbar { display: none; }
+
+  /* ── network viz ── */
+  .network-svg { display: block; }
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<div class="deck" id="deck">
+
+  <!-- ══════════ SLIDE 1: COVER ══════════ -->
+  <div class="slide active" data-index="0">
+    <svg class="cover-circles" viewBox="0 0 600 600" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="300" cy="300" r="280" stroke="#c94f3a" stroke-width="1" opacity="0.15"/>
+      <circle cx="300" cy="300" r="200" stroke="#c94f3a" stroke-width="1" opacity="0.2"/>
+      <circle cx="300" cy="300" r="130" stroke="#c94f3a" stroke-width="1" opacity="0.3"/>
+      <circle cx="300" cy="300" r="70" fill="rgba(201,79,58,0.06)" stroke="#c94f3a" stroke-width="1" opacity="0.4"/>
+      <!-- nodes -->
+      <circle cx="300" cy="70" r="5" fill="#c94f3a" opacity="0.6"/>
+      <circle cx="515" cy="185" r="4" fill="#1d7a6e" opacity="0.6"/>
+      <circle cx="515" cy="415" r="5" fill="#c94f3a" opacity="0.5"/>
+      <circle cx="300" cy="530" r="4" fill="#1d7a6e" opacity="0.6"/>
+      <circle cx="85" cy="415" r="5" fill="#b8860b" opacity="0.6"/>
+      <circle cx="85" cy="185" r="4" fill="#c94f3a" opacity="0.5"/>
+      <circle cx="300" cy="300" r="8" fill="#c94f3a" opacity="0.8"/>
+      <!-- edges -->
+      <line x1="300" y1="300" x2="300" y2="70" stroke="#c94f3a" stroke-width="0.7" opacity="0.3"/>
+      <line x1="300" y1="300" x2="515" y2="185" stroke="#1d7a6e" stroke-width="0.7" opacity="0.3"/>
+      <line x1="300" y1="300" x2="515" y2="415" stroke="#c94f3a" stroke-width="0.7" opacity="0.3"/>
+      <line x1="300" y1="300" x2="300" y2="530" stroke="#1d7a6e" stroke-width="0.7" opacity="0.3"/>
+      <line x1="300" y1="300" x2="85" y2="415" stroke="#b8860b" stroke-width="0.7" opacity="0.3"/>
+      <line x1="300" y1="300" x2="85" y2="185" stroke="#c94f3a" stroke-width="0.7" opacity="0.3"/>
+    </svg>
+    <div class="chip">Computer Science · Graduate Course</div>
+    <h1 class="hero">Social<br><span class="rose">Computing</span></h1>
+    <p class="body-lg" style="margin-top:20px;">
+      Exploring the intersection of human behavior and computational systems — from social networks and collective intelligence to recommendation engines, crowdsourcing, and AI-driven social dynamics.
+    </p>
+    <div class="tag-row">
+      <span class="tag">Social Networks</span>
+      <span class="tag">Graph Algorithms</span>
+      <span class="tag">Collaborative Filtering</span>
+      <span class="tag">Crowdsourcing</span>
+      <span class="tag">Sentiment Analysis</span>
+      <span class="tag">Trust & Reputation</span>
+      <span class="tag">Community Detection</span>
+      <span class="tag">AI Integration</span>
+    </div>
+    <div style="margin-top:36px; font-family:var(--mono); font-size:10px; color:var(--ink-light); display:flex; gap:28px;">
+      <span>15 Slides</span><span>·</span>
+      <span>Concepts · Algorithms · AI Impact</span>
+    </div>
+  </div>
+
+  <!-- ══════════ SLIDE 2: WHAT IS SOCIAL COMPUTING ══════════ -->
+  <div class="slide" data-index="1">
+    <div class="chip">01 — Overview</div>
+    <div class="split">
+      <div>
+        <h2 class="title">What is Social<br>Computing?</h2>
+        <p class="body-lg">Social Computing studies how social behavior and computational systems interact — designing technologies that leverage collective human intelligence and model social processes at scale.</p>
+        <div class="callout" style="margin-top:20px;">
+          <p><strong style="color:var(--rose)">Core definition:</strong> Systems in which the social world and the computational world intersect — where computation shapes social behavior and social behavior shapes computation.</p>
+        </div>
+        <div class="metric-row" style="margin-top:20px;">
+          <div class="metric"><div class="metric-val">5B+</div><div class="metric-lbl">Social media users</div></div>
+          <div class="metric"><div class="metric-val">4.9B</div><div class="metric-lbl">Internet users</div></div>
+          <div class="metric"><div class="metric-val">∞</div><div class="metric-lbl">Interactions/day</div></div>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div class="card card-rose">
+          <div class="card-tag">Pillar 01</div>
+          <h3>Social Networks</h3>
+          <p>Computational models of human relationships — graphs where nodes are actors and edges are ties. Analysis reveals influence, information flow, and community structure.</p>
+        </div>
+        <div class="card card-teal">
+          <div class="card-tag">Pillar 02</div>
+          <h3>Collective Intelligence</h3>
+          <p>Harnessing the knowledge of crowds — Wikipedia, open-source, prediction markets, and citizen science produce outcomes beyond individual capability.</p>
+        </div>
+        <div class="card card-gold">
+          <div class="card-tag">Pillar 03</div>
+          <h3>Social Computation</h3>
+          <p>Human labor as computational resource — CAPTCHA, Amazon Mechanical Turk, and ESP Game use humans to solve problems machines cannot.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ SLIDE 3: SOCIAL NETWORK FUNDAMENTALS ══════════ -->
+  <div class="slide" data-index="2">
+    <div class="chip">02 — Social Network Theory</div>
+    <h2 class="title">Social Network <span class="rose">Fundamentals</span></h2>
+    <div class="grid-4">
+      <div class="card card-rose">
+        <div class="card-tag">Concept 01</div>
+        <h3>Graph Representation</h3>
+        <p>A social network G = (V, E). V = actors (people, orgs), E = relationships (friendship, follows, co-authorship). Directed or undirected, weighted or binary.</p>
+      </div>
+      <div class="card card-rose">
+        <div class="card-tag">Concept 02</div>
+        <h3>Degree &amp; Distribution</h3>
+        <p>Degree = number of connections. Real networks follow power-law distributions (scale-free): a few hubs have enormous degree while most have few. P(k) ∝ k⁻ᵞ</p>
+      </div>
+      <div class="card card-rose">
+        <div class="card-tag">Concept 03</div>
+        <h3>Small World Property</h3>
+        <p>Six Degrees of Separation — the average shortest path between any two people on Earth is ~6. Networks with high clustering + short paths: L ≈ log N.</p>
+      </div>
+      <div class="card card-rose">
+        <div class="card-tag">Concept 04</div>
+        <h3>Clustering Coefficient</h3>
+        <p>Probability that two neighbors of a node are also connected — measures local transitivity. High C → tight-knit communities. C = 2e_i / k_i(k_i−1).</p>
+      </div>
+      <div class="card card-teal">
+        <div class="card-tag">Concept 05</div>
+        <h3>Strong &amp; Weak Ties</h3>
+        <p>Granovetter's theory: Weak ties (acquaintances) bridge clusters and carry novel information. Strong ties (close friends) provide support. "The Strength of Weak Ties" (1973).</p>
+      </div>
+      <div class="card card-teal">
+        <div class="card-tag">Concept 06</div>
+        <h3>Structural Holes</h3>
+        <p>Burt's theory: nodes that bridge otherwise disconnected groups (spanning structural holes) gain information advantages and social capital.</p>
+      </div>
+      <div class="card card-teal">
+        <div class="card-tag">Concept 07</div>
+        <h3>Homophily</h3>
+        <p>"Birds of a feather flock together." People connect preferentially with similar others — by race, age, ideology. Creates echo chambers and filter bubbles online.</p>
+      </div>
+      <div class="card card-gold">
+        <div class="card-tag">Concept 08</div>
+        <h3>Network Motifs</h3>
+        <p>Recurring subgraph patterns (triads, feed-forward loops) that appear significantly more than in random graphs. Building blocks of complex network function.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ SLIDE 4: CENTRALITY MEASURES ══════════ -->
+  <div class="slide" data-index="3">
+    <div class="chip">03 — Centrality Algorithms</div>
+    <div class="split">
+      <div>
+        <h2 class="title">Centrality <span class="rose">Measures</span></h2>
+        <p class="body-lg">Centrality algorithms quantify the importance of a node within a network. Different measures capture different notions of influence and power.</p>
+        <div class="callout callout-teal" style="margin-top:18px;">
+          <p><strong style="color:var(--teal)">Key insight:</strong> No single centrality is universally best. Degree finds local hubs; betweenness finds brokers; eigenvector finds globally influential nodes; closeness finds fast spreaders.</p>
+        </div>
+        <div class="code-block" style="margin-top:18px; font-size:11.5px;">
+<span class="cm">// Betweenness Centrality (Brandes, 2001)</span>
+<span class="kw">def</span> <span class="fn">betweenness</span>(G):
+  B = {v: <span class="num">0</span> <span class="kw">for</span> v <span class="kw">in</span> G}
+  <span class="kw">for</span> s <span class="kw">in</span> G:
+    σ, δ = <span class="fn">SSSP_BFS</span>(G, s)   <span class="cm">// O(V+E)</span>
+    <span class="kw">for</span> v ≠ s:
+      B[v] += δ[s][v]
+  <span class="kw">return</span> B  <span class="cm">// O(VE) total</span>
+        </div>
+      </div>
+      <div>
+        <table>
+          <thead>
+            <tr><th>Measure</th><th>Definition</th><th>Complexity</th><th>Finds</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Degree</td><td>Number of edges</td><td>O(1)</td><td>Local hubs</td></tr>
+            <tr><td>Betweenness</td><td>Fraction of shortest paths through node</td><td>O(VE)</td><td>Brokers / bridges</td></tr>
+            <tr><td>Closeness</td><td>Inverse avg. shortest path to all nodes</td><td>O(V²)</td><td>Fast diffusers</td></tr>
+            <tr><td>Eigenvector</td><td>Score proportional to neighbors' scores</td><td>O(VE)</td><td>Prestige nodes</td></tr>
+            <tr><td>Katz</td><td>Weighted count of all paths</td><td>O(V³)</td><td>Indirect influence</td></tr>
+            <tr><td>PageRank</td><td>Random walk stationary distribution</td><td>O(V+E)</td><td>Web / directed authority</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ SLIDE 5: COMMUNITY DETECTION ══════════ -->
+  <div class="slide" data-index="4">
+    <div class="chip">04 — Community Detection</div>
+    <h2 class="title">Community Detection <span class="rose">Algorithms</span></h2>
+    <div class="grid-3">
+      <div class="card card-rose">
+        <div class="card-tag">Algorithm 01</div>
+        <h3>Girvan-Newman</h3>
+        <p>Divisive hierarchical clustering. Iteratively removes edges with highest betweenness centrality until communities emerge. Optimal cut determined by modularity Q. O(m²n) — slow for large graphs.</p>
+        <div style="margin-top:10px; font-family:var(--mono); font-size:10px; color:var(--rose);">Betweenness-based</div>
+      </div>
+      <div class="card card-rose">
+        <div class="card-tag">Algorithm 02</div>
+        <h3>Louvain Method</h3>
+        <p>Greedy modularity optimization. Phase 1: assign nodes to communities by local gain. Phase 2: aggregate communities into super-nodes. Repeat. Near-linear O(n log n). Used by LinkedIn, Twitter.</p>
+        <div style="margin-top:10px; font-family:var(--mono); font-size:10px; color:var(--rose);">Modularity: Q = Σ[A_ij − k_ik_j/2m]</div>
+      </div>
+      <div class="card card-rose">
+        <div class="card-tag">Algorithm 03</div>
+        <h3>Label Propagation (LPA)</h3>
+        <p>Each node adopts the majority label among its neighbors. Propagate until convergence. Near-linear time O(E), but non-deterministic. Simple and scalable — used in billion-node graphs.</p>
+        <div style="margin-top:10px; font-family:var(--mono); font-size:10px; color:var(--rose);">O(E) near-linear</div>
+      </div>
+      <div class="card card-teal">
+        <div class="card-tag">Algorithm 04</div>
+        <h3>Spectral Clustering</h3>
+        <p>Compute Laplacian L = D − A, embed nodes via top-k eigenvectors, then k-means cluster in embedding space. Principled and handles non-convex clusters. O(n²) — limited to smaller graphs.</p>
+        <div style="margin-top:10px; font-family:var(--mono); font-size:10px; color:var(--teal);">L = D − A → eigenvectors</div>
+      </div>
+      <div class="card card-teal">
+        <div class="card-tag">Algorithm 05</div>
+        <h3>DEMON / Overlapping</h3>
+        <p>Real communities overlap — a person belongs to work, family, hobby networks simultaneously. CFinder (clique percolation), BigCLAM, and DEMON detect overlapping communities via ego-networks.</p>
+        <div style="margin-top:10px; font-family:var(--mono); font-size:10px; color:var(--teal);">Overlapping memberships</div>
+      </div>
+      <div class="card card-teal">
+        <div class="card-tag">Algorithm 06</div>
+        <h3>Infomap</h3>
+        <p>Information-theoretic approach. Compresses a random walk description using the map equation. Communities = parts of the network where a random walker spends more time. Excellent for directed networks.</p>
+        <div style="margin-top:10px; font-family:var(--mono); font-size:10px; color:var(--teal);">Min description length</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ SLIDE 6: INFORMATION DIFFUSION ══════════ -->
+  <div class="slide" data-index="5">
+    <div class="chip">05 — Information Diffusion</div>
+    <div class="split">
+      <div>
+        <h2 class="title">Information Diffusion &amp; <span class="rose">Spread Models</span></h2>
+        <p class="body-lg">How does information, behavior, or disease spread through a network? Epidemiological models adapted from biology underpin social contagion theory.</p>
+        <div style="display:flex; flex-direction:column; gap:12px; margin-top:16px;">
+          <div class="card card-rose">
+            <div class="card-tag">Model 01</div>
+            <h3>SI Model</h3>
+            <p>Two states: Susceptible → Infected. β = transmission rate. Every infected node infects each susceptible neighbor with probability β. Infection grows logistically until all are infected.</p>
+          </div>
+          <div class="card card-teal">
+            <div class="card-tag">Model 02</div>
+            <h3>SIR / SIS Model</h3>
+            <p>SIR adds Recovered state (immunity). SIS allows re-infection. SIR models viral content that peaks and fades; SIS models rumors that recirculate. R₀ = β/γ determines epidemic threshold.</p>
+          </div>
+          <div class="card card-gold">
+            <div class="card-tag">Model 03</div>
+            <h3>Independent Cascade (IC)</h3>
+            <p>Each newly activated node gets one chance to activate each neighbor with probability p_uv. Stochastic, discrete-time. Foundation of influence maximization problems.</p>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card card-gold" style="margin-bottom:12px;">
+          <div class="card-tag">Model 04</div>
+          <h3>Linear Threshold (LT) Model</h3>
+          <p>Node v activates when weighted sum of active neighbors exceeds threshold θ_v. Models complex contagion — behaviors requiring social reinforcement (adopting a product, joining a movement).</p>
+          <div class="code-block" style="margin-top:12px; font-size:11px;">
+<span class="cm">// LT Activation rule</span>
+activate(v) <span class="kw">if</span>:
+  Σ w(u,v) ≥ θ_v
+  <span class="cm">// u ∈ active neighbors of v</span>
+          </div>
+        </div>
+        <div class="callout callout-gold">
+          <p><strong style="color:var(--gold)">Influence Maximization:</strong> Given budget k, select k seed nodes to maximize expected spread. NP-hard, but a greedy algorithm achieves (1−1/e) approximation — Kempe, Kleinberg &amp; Tardos 2003.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ SLIDE 7: RECOMMENDER SYSTEMS ══════════ -->
+  <div class="slide" data-index="6">
+    <div class="chip">06 — Recommender Systems</div>
+    <h2 class="title">Recommender System <span class="rose">Algorithms</span></h2>
+    <div class="grid-3">
+      <div class="card card-rose">
+        <div class="card-tag">Method 01</div>
+        <h3>Collaborative Filtering (CF)</h3>
+        <p>Recommend items liked by similar users (user-based) or similar items to those a user liked (item-based). No content analysis needed — pure behavioral signal from ratings.</p>
+        <div style="margin-top:10px; font-family:var(--mono); font-size:10px; color:var(--rose);">sim(u,v) = cos(r_u, r_v)</div>
+      </div>
+      <div class="card card-rose">
+        <div class="card-tag">Method 02</div>
+        <h3>Matrix Factorization (MF)</h3>
+        <p>Decompose user-item rating matrix R ≈ PQᵀ where P ∈ Rⁿˣᵏ (user latent factors), Q ∈ Rᵐˣᵏ (item latent factors). SVD, ALS, SGD. Used by Netflix, Spotify.</p>
+        <div style="margin-top:10px; font-family:var(--mono); font-size:10px; color:var(--rose);">R ≈ PQᵀ, minimize ||R−PQᵀ||²</div>
+      </div>
+      <div class="card card-rose">
+        <div class="card-tag">Method 03</div>
+        <h3>Content-Based Filtering</h3>
+        <p>Model user preferences via item features (genre, keywords, metadata). TF-IDF or embeddings represent items. Recommend items similar to what the user liked before. No cold-start for items.</p>
+        <div style="margin-top:10px; font-family:var(--mono); font-size:10px; color:var(--rose);">Profile(u) · feature(i)</div>
+      </div>
+      <div class="card card-teal">
+        <div class="card-tag">Method 04</div>
+        <h3>Neural Collaborative Filtering</h3>
+        <p>Replace dot product with deep neural network (MLP, GMF). NCF, NeuMF: learns nonlinear user-item interactions. DeepFM adds factorization machines. Outperforms MF on implicit feedback.</p>
+        <div style="margin-top:10px; font-family:var(--mono); font-size:10px; color:var(--teal);">f(P_u, Q_i | θ)</div>
+      </div>
+      <div class="card card-teal">
+        <div class="card-tag">Method 05</div>
+        <h3>Graph Neural Networks (GNN)</h3>
+        <p>Model user-item interactions as a bipartite graph. GNNs (LightGCN, PinSage) propagate embeddings through graph neighbors. Captures higher-order collaborative signals.</p>
+        <div style="margin-top:10px; font-family:var(--mono); font-size:10px; color:var(--teal);">LightGCN, PinSage</div>
+      </div>
+      <div class="card card-teal">
+        <div class="card-tag">Method 06</div>
+        <h3>Session-Based (Sequential)</h3>
+        <p>RNNs (GRU4Rec), Transformers (SASRec, BERT4Rec) model the sequence of a user's current session. Captures short-term intent without long-term history — crucial for anonymous users.</p>
+        <div style="margin-top:10px; font-family:var(--mono); font-size:10px; color:var(--teal);">SASRec · BERT4Rec</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ SLIDE 8: TRUST & REPUTATION ══════════ -->
+  <div class="slide" data-index="7">
+    <div class="chip">07 — Trust &amp; Reputation</div>
+    <div class="split">
+      <div>
+        <h2 class="title">Trust &amp; <span class="rose">Reputation Systems</span></h2>
+        <p class="body-lg">Online platforms require mechanisms for strangers to cooperate. Trust and reputation systems aggregate past behavior to predict future reliability — enabling markets, peer production, and social commerce.</p>
+        <div style="display:flex; flex-direction:column; gap:12px; margin-top:18px;">
+          <div class="card card-rose">
+            <div class="card-tag">Model 01</div>
+            <h3>Centralized Aggregation</h3>
+            <p>eBay, Amazon: simple average star ratings aggregated by platform. Fast, transparent, but susceptible to ballot stuffing and fake reviews.</p>
+          </div>
+          <div class="card card-teal">
+            <div class="card-tag">Model 02</div>
+            <h3>EigenTrust (P2P)</h3>
+            <p>For peer-to-peer networks, EigenTrust computes global trust as the principal eigenvector of the normalized local trust matrix — distributes across the network without central authority.</p>
+          </div>
+          <div class="card card-gold">
+            <div class="card-tag">Model 03</div>
+            <h3>Beta Reputation System</h3>
+            <p>Model binary (positive/negative) feedback as Beta distribution Beta(α,β). Combines prior with evidence. Supports uncertainty quantification — distinguishes trusted from unrated entities.</p>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="code-block">
+<span class="cm">// EigenTrust Algorithm</span>
+<span class="kw">def</span> <span class="fn">eigentrust</span>(C, ε):
+  t = initial_trust_vector()
+  <span class="kw">while</span> <span class="kw">not</span> converged(ε):
+    t_new = C.T @ t  <span class="cm">// C = local trust matrix</span>
+    t_new = normalize(t_new)
+    ε = ||t_new − t||
+    t = t_new
+  <span class="kw">return</span> t  <span class="cm">// global trust scores</span>
+
+<span class="cm">// Beta Reputation</span>
+<span class="fn">trust</span>(α, β) = α / (α + β)
+<span class="fn">uncertainty</span>(α, β) = <span class="num">2</span>/(α + β + <span class="num">2</span>)
+        </div>
+        <div class="callout callout-teal" style="margin-top:14px;">
+          <p><strong style="color:var(--teal)">Sybil Attacks:</strong> Adversaries create fake identities to manipulate reputation. SybilGuard, SybilLimit, and graph-based defenses leverage the social graph's structure to identify fake accounts.</p>
+        </div>
+        <div style="margin-top:12px; font-family:var(--mono); font-size:10px; color:var(--ink-light); border-top:1px solid var(--border); padding-top:12px;">
+          Real deployments: eBay stars · Uber driver ratings · Airbnb reviews · Stack Overflow reputation · GitHub contribution graphs
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ SLIDE 9: CROWDSOURCING ══════════ -->
+  <div class="slide" data-index="8">
+    <div class="chip">08 — Crowdsourcing &amp; Collective Intelligence</div>
+    <h2 class="title">Crowdsourcing &amp; <span class="rose">Collective Intelligence</span></h2>
+    <div class="grid-4">
+      <div class="card card-rose">
+        <div class="card-tag">Concept 01</div>
+        <h3>Wisdom of Crowds</h3>
+        <p>Independent estimates from a diverse crowd often outperform individual experts (Galton's ox). Conditions: diversity, independence, decentralization, aggregation.</p>
+      </div>
+      <div class="card card-rose">
+        <div class="card-tag">Concept 02</div>
+        <h3>Amazon Mechanical Turk</h3>
+        <p>Marketplace for human intelligence tasks (HITs). Workers label images, transcribe audio, and evaluate AI. Powers supervised learning dataset creation at scale.</p>
+      </div>
+      <div class="card card-rose">
+        <div class="card-tag">Concept 03</div>
+        <h3>Citizen Science</h3>
+        <p>Foldit (protein folding), Galaxy Zoo (galaxy classification), eBird (ornithology). Non-expert volunteers solve complex scientific problems through gamification.</p>
+      </div>
+      <div class="card card-teal">
+        <div class="card-tag">Concept 04</div>
+        <h3>Wikipedia Model</h3>
+        <p>Open collaborative knowledge production. 55M articles across 300+ languages by millions of volunteer editors. Studies show quality approaches Encyclopedia Britannica for science topics.</p>
+      </div>
+      <div class="card card-teal">
+        <div class="card-tag">Quality 01</div>
+        <h3>Majority Voting</h3>
+        <p>Aggregate crowdsourced labels by majority vote. Effective when workers are reliable. Weighted voting by worker expertise via EM algorithms (Dawid-Skene) improves accuracy.</p>
+      </div>
+      <div class="card card-teal">
+        <div class="card-tag">Quality 02</div>
+        <h3>Dawid-Skene Model</h3>
+        <p>EM algorithm that jointly estimates worker confusion matrices and true labels. Handles varying worker quality without gold standards. Standard for crowdsourcing annotation pipelines.</p>
+      </div>
+      <div class="card card-gold">
+        <div class="card-tag">Quality 03</div>
+        <h3>GLAD Model</h3>
+        <p>Models both worker ability and item difficulty. A skilled worker on an easy task is almost certainly correct; an unskilled worker on a hard task is not. Bayesian inference via EM.</p>
+      </div>
+      <div class="card card-gold">
+        <div class="card-tag">Gamification</div>
+        <h3>Games with a Purpose</h3>
+        <p>ESP Game (image labeling), Recaptcha (digitizing books), Duolingo (translation). Attaches human computation to engaging tasks — 2M users unknowingly labeled Google Images.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ SLIDE 10: SENTIMENT ANALYSIS ══════════ -->
+  <div class="slide" data-index="9">
+    <div class="chip">09 — Opinion Mining</div>
+    <div class="split">
+      <div>
+        <h2 class="title">Sentiment Analysis &amp; <span class="rose">Opinion Mining</span></h2>
+        <p class="body-lg">Computational identification and categorization of opinions expressed in text — determining whether the writer's attitude toward a topic is positive, negative, or neutral.</p>
+        <div class="timeline" style="margin-top:18px;">
+          <div class="tl-row">
+            <div class="tl-dot">L1</div>
+            <div class="tl-content">
+              <h4>Document Level</h4>
+              <p>Classify entire review as positive/negative. Binary classification task. Amazon/Yelp review polarity.</p>
+            </div>
+          </div>
+          <div class="tl-row">
+            <div class="tl-dot">L2</div>
+            <div class="tl-content">
+              <h4>Sentence Level</h4>
+              <p>Each sentence classified independently. Challenges with neutral/comparative sentences.</p>
+            </div>
+          </div>
+          <div class="tl-row">
+            <div class="tl-dot">L3</div>
+            <div class="tl-content">
+              <h4>Aspect-Based (ABSA)</h4>
+              <p>"Battery life is great, but camera is disappointing." Identifies target aspect + sentiment polarity per aspect — fine-grained.</p>
+            </div>
+          </div>
+          <div class="tl-row">
+            <div class="tl-dot">L4</div>
+            <div class="tl-content">
+              <h4>Emotion Detection</h4>
+              <p>Beyond polarity — identify joy, anger, fear, sadness, surprise, disgust (Ekman). Valence-Arousal-Dominance (VAD) model captures emotional dimensions.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <table>
+          <thead><tr><th>Approach</th><th>Method</th><th>Strength</th></tr></thead>
+          <tbody>
+            <tr><td>Lexicon-based</td><td>SentiWordNet, VADER, AFINN</td><td>No training data needed</td></tr>
+            <tr><td>ML (Supervised)</td><td>Naive Bayes, SVM, Logistic Reg.</td><td>High accuracy with labels</td></tr>
+            <tr><td>LSTM/RNN</td><td>Sequence modeling, attention</td><td>Captures context</td></tr>
+            <tr><td>BERT / LLMs</td><td>Fine-tuned transformers</td><td>State-of-the-art ABSA</td></tr>
+          </tbody>
+        </table>
+        <div class="callout" style="margin-top:14px;">
+          <p><strong style="color:var(--rose)">Key challenge:</strong> Sarcasm, irony, domain-specific language ("sick" = good in youth slang), and negation ("not bad at all") make sentiment highly context-dependent.</p>
+        </div>
+        <div class="code-block" style="margin-top:14px; font-size:11px;">
+<span class="cm">// VADER Compound Score</span>
+<span class="fn">compound</span> = Σ valence_i / √(Σval² + α)
+<span class="cm">// pos: ≥ 0.05, neg: ≤ -0.05, else neutral</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ SLIDE 11: PRIVACY & ETHICS ══════════ -->
+  <div class="slide" data-index="10">
+    <div class="chip">10 — Privacy, Ethics &amp; Safety</div>
+    <h2 class="title">Privacy, Ethics &amp; <span class="rose">Online Safety</span></h2>
+    <div class="grid-3">
+      <div class="card card-rose">
+        <div class="card-tag">Issue 01</div>
+        <h3>Misinformation &amp; Fake News</h3>
+        <p>False information spreads 6× faster than true information on Twitter (Vosoughi et al., 2018). Detection uses linguistic features, network propagation patterns, knowledge graphs, and cross-platform signals.</p>
+      </div>
+      <div class="card card-rose">
+        <div class="card-tag">Issue 02</div>
+        <h3>Echo Chambers &amp; Filter Bubbles</h3>
+        <p>Algorithmic curation and homophily create isolated information environments. Users see only confirming content — reinforcing polarization. Tension between engagement optimization and diversity.</p>
+      </div>
+      <div class="card card-rose">
+        <div class="card-tag">Issue 03</div>
+        <h3>Bot Detection</h3>
+        <p>Automated accounts (bots) manipulate trending topics, spread propaganda, and fake engagement. Detection via behavioral features (posting rate, followers/following ratio), network structure, and NLP.</p>
+      </div>
+      <div class="card card-teal">
+        <div class="card-tag">Issue 04</div>
+        <h3>Privacy in Social Data</h3>
+        <p>Even anonymized social graphs can be de-anonymized via structural re-identification. Differential privacy injects calibrated noise to provide formal privacy guarantees while preserving utility.</p>
+      </div>
+      <div class="card card-teal">
+        <div class="card-tag">Issue 05</div>
+        <h3>Algorithmic Bias &amp; Fairness</h3>
+        <p>Recommender systems amplify existing societal biases (gender, race) in content exposure. Fairness metrics: individual fairness, group fairness, exposure fairness. Counterfactual debiasing.</p>
+      </div>
+      <div class="card card-gold">
+        <div class="card-tag">Issue 06</div>
+        <h3>Cyberbullying &amp; Hate Speech</h3>
+        <p>Automated detection using NLP classifiers (BERT, XLM-R), offensive language lexicons, context modeling, and user behavior signals. Perennial challenge of false positives affecting free speech.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ SLIDE 12: GAME THEORY & MECHANISMS ══════════ -->
+  <div class="slide" data-index="11">
+    <div class="chip">11 — Game Theory &amp; Mechanism Design</div>
+    <div class="split">
+      <div>
+        <h2 class="title">Game Theory in <span class="rose">Social Systems</span></h2>
+        <p class="body-lg">Rational agents in social platforms act strategically. Game theory models these interactions — mechanism design builds systems where honest participation is the dominant strategy.</p>
+        <div style="display:flex; flex-direction:column; gap:12px; margin-top:16px;">
+          <div class="card card-rose">
+            <div class="card-tag">Concept 01</div>
+            <h3>Nash Equilibrium</h3>
+            <p>No agent can improve utility by unilaterally changing strategy. Online ad auctions (GSP), network routing, and platform pricing rely on equilibrium analysis.</p>
+          </div>
+          <div class="card card-teal">
+            <div class="card-tag">Concept 02</div>
+            <h3>Mechanism Design (Reverse GT)</h3>
+            <p>Design rules of the game so self-interested agents produce desired social outcomes. Vickrey-Clarke-Groves (VCG) mechanism achieves truth-telling (dominant strategy = reveal true valuation).</p>
+          </div>
+          <div class="card card-gold">
+            <div class="card-tag">Concept 03</div>
+            <h3>Auction Theory</h3>
+            <p>Generalized Second Price (GSP) auction powers Google/Facebook ad systems. Advertisers bid on keywords; winners pay second-highest bid per click. Revenue-optimal and incentive-compatible.</p>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="callout callout-teal">
+          <p><strong style="color:var(--teal)">Price of Anarchy:</strong> Ratio of social welfare at worst Nash equilibrium to optimal social welfare. Measures the cost of selfish behavior. In routing games, PoA ≤ 4/3 (Roughgarden's Theorem).</p>
+        </div>
+        <div class="code-block" style="margin-top:14px;">
+<span class="cm">// Vickrey (2nd price) Auction</span>
+<span class="kw">def</span> <span class="fn">vickrey</span>(bids):
+  winner = argmax(bids)
+  price = sorted(bids)[<span class="num">-2</span>]  <span class="cm">// 2nd highest</span>
+  <span class="kw">return</span> winner, price
+<span class="cm">// Truth-telling is dominant strategy:</span>
+<span class="cm">// bid = true_value is always optimal</span>
+        </div>
+        <div style="margin-top:14px; font-family:var(--mono); font-size:10px; color:var(--ink-light); border:1px solid var(--border); border-radius:8px; padding:12px;">
+          Applications: Google Ads (GSP) · Spectrum auctions · Prediction markets · Crowdfunding platform incentives · Content moderation incentives
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ SLIDE 13: AI IMPACT — PART 1 ══════════ -->
+  <div class="slide" data-index="12">
+    <div class="chip">12 — AI Impact on Social Computing</div>
+    <h2 class="title">AI Transforms <span class="teal">Social Computing</span></h2>
+    <div class="grid-3">
+      <div class="card card-teal">
+        <div class="ai-badge"><span class="ai-dot"></span>LLM · NLP</div>
+        <h3>Large Language Models</h3>
+        <p>GPT-4, Gemini, Claude process social media at scale — generating, analyzing, and moderating content. Zero-shot classification of hate speech, misinformation, and sentiment without labeled data. ChatGPT shifts how communities seek information.</p>
+      </div>
+      <div class="card card-teal">
+        <div class="ai-badge"><span class="ai-dot"></span>GRAPH AI</div>
+        <h3>Graph Neural Networks</h3>
+        <p>GNNs (GraphSAGE, GAT, GCN) learn node representations by aggregating neighborhood features. Applied to community detection, link prediction, fake account detection, and drug-interaction social networks.</p>
+      </div>
+      <div class="card card-teal">
+        <div class="ai-badge"><span class="ai-dot"></span>RECSYS</div>
+        <h3>Deep Recommendation Engines</h3>
+        <p>YouTube, TikTok, Spotify use multi-tower DNN + Transformer recommenders trained on billions of interactions. Real-time feature stores + approximate ANN serve recommendations in &lt;100ms globally.</p>
+      </div>
+      <div class="card card-rose">
+        <div class="ai-badge" style="background:var(--rose-bg); border-color:rgba(201,79,58,0.25); color:var(--rose);"><span class="ai-dot" style="background:var(--rose)"></span>GENERATIVE AI</div>
+        <h3>Synthetic Social Content</h3>
+        <p>AI-generated text, images (Midjourney), audio (ElevenLabs), and video (Sora) blur the line between human and machine content. Deepfake detection and provenance verification become critical social infrastructure.</p>
+      </div>
+      <div class="card card-rose">
+        <div class="ai-badge" style="background:var(--rose-bg); border-color:rgba(201,79,58,0.25); color:var(--rose);"><span class="ai-dot" style="background:var(--rose)"></span>MODERATION</div>
+        <h3>AI Content Moderation</h3>
+        <p>Meta, Twitter/X, and YouTube use multimodal classifiers to detect policy violations at platform scale (billions of posts/day). Human review queues prioritized by AI confidence scores.</p>
+      </div>
+      <div class="card card-rose">
+        <div class="ai-badge" style="background:var(--rose-bg); border-color:rgba(201,79,58,0.25); color:var(--rose);"><span class="ai-dot" style="background:var(--rose)"></span>BOTS & AGENTS</div>
+        <h3>Social AI Agents</h3>
+        <p>LLM-powered agents participate in online communities, provide customer support (chatbots), conduct social simulations, and increasingly act as autonomous social actors — raising transparency and authenticity questions.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ SLIDE 14: AI IMPACT ON IS&R ══════════ -->
+  <div class="slide" data-index="13">
+    <div class="chip">13 — AI Impact on IS&R</div>
+    <h2 class="title">AI's Impact on Information Storage <span class="rose">&amp; Retrieval</span></h2>
+    <div class="split">
+      <div>
+        <div class="timeline">
+          <div class="tl-row">
+            <div class="tl-dot">2013</div>
+            <div class="tl-content">
+              <h4>Word Embeddings (Word2Vec, GloVe)</h4>
+              <p>Dense semantic vectors replace sparse TF-IDF. First neural representations for IR — "king − man + woman ≈ queen" shows semantic understanding.</p>
+            </div>
+          </div>
+          <div class="tl-row">
+            <div class="tl-dot">2018</div>
+            <div class="tl-content">
+              <h4>BERT &amp; Transformer Models</h4>
+              <p>Contextual embeddings revolutionize query understanding. Google deploys BERT (2019) — the largest search quality leap in history. MonoBERT as neural re-ranker.</p>
+            </div>
+          </div>
+          <div class="tl-row">
+            <div class="tl-dot">2020</div>
+            <div class="tl-content">
+              <h4>Dense Retrieval (DPR, ColBERT)</h4>
+              <p>Bi-encoders scale BERT to first-stage retrieval. ColBERT's token-level late interaction achieves BERT quality at ANN speed. MS MARCO drives community progress.</p>
+            </div>
+          </div>
+          <div class="tl-row">
+            <div class="tl-dot">2022</div>
+            <div class="tl-content">
+              <h4>RAG — Retrieval-Augmented Generation</h4>
+              <p>LLMs retrieve relevant context before generating answers. Grounds responses in verifiable documents, reduces hallucination. Powers Bing AI, Perplexity, and enterprise AI search.</p>
+            </div>
+          </div>
+          <div class="tl-row">
+            <div class="tl-dot">2024+</div>
+            <div class="tl-content">
+              <h4>Generative IR &amp; Conversational Search</h4>
+              <p>DSI (Differentiable Search Index) generates doc IDs directly. LLMs redefine search as multi-turn dialogue. Multimodal RAG combines text, image, and code retrieval.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div class="card card-teal">
+          <div class="card-tag">Social Context in IS&R</div>
+          <h3>Social Signals Improve Retrieval</h3>
+          <p>Likes, shares, retweets, bookmarks, and click-through data from social networks serve as relevance signals. Social collaborative filtering improves document ranking with collective intelligence.</p>
+        </div>
+        <div class="card card-teal">
+          <div class="card-tag">Knowledge Graphs</div>
+          <h3>Structured Knowledge for Retrieval</h3>
+          <p>Google Knowledge Graph, Wikidata, and entity-linking systems enable structured fact retrieval — semantic search beyond bag-of-words. LLMs can query KGs via SPARQL generation.</p>
+        </div>
+        <div class="card card-gold">
+          <div class="card-tag">Vector Databases</div>
+          <h3>New Storage Infrastructure</h3>
+          <p>Pinecone, Weaviate, Qdrant, Milvus — purpose-built vector stores with HNSW/IVF indexes. Enable semantic search at billion-scale for social media, e-commerce, and enterprise knowledge bases.</p>
+        </div>
+        <div class="callout callout-teal">
+          <p><strong style="color:var(--teal)">Hybrid search</strong> combining BM25 (lexical) + dense embedding (semantic) + social signals consistently outperforms each approach alone — the standard for production search 2024.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ SLIDE 15: SUMMARY ══════════ -->
+  <div class="slide" data-index="14">
+    <div class="bg-word">SC</div>
+    <div class="chip">Summary</div>
+    <h2 class="title">Key <span class="rose">Takeaways</span></h2>
+    <div class="grid-4" style="margin-bottom:16px;">
+      <div class="card card-rose">
+        <div class="card-tag">Networks</div>
+        <h3>Graph Theory is Central</h3>
+        <p>Centrality, community detection, and diffusion models all build on graph representations. Louvain + GNNs are today's scalable solutions.</p>
+      </div>
+      <div class="card card-rose">
+        <div class="card-tag">Recommenders</div>
+        <h3>From CF to Neural</h3>
+        <p>Matrix Factorization → Neural CF → GNN-based → Transformer sequential. Each step captures richer interaction signals at greater computational cost.</p>
+      </div>
+      <div class="card card-teal">
+        <div class="card-tag">Collective Intelligence</div>
+        <h3>Crowds + Algorithms</h3>
+        <p>Wisdom of crowds works when diversity, independence, and proper aggregation (Dawid-Skene, GLAD) are ensured. Human-AI collaboration is the new paradigm.</p>
+      </div>
+      <div class="card card-teal">
+        <div class="card-tag">AI Integration</div>
+        <h3>LLMs Reshape Everything</h3>
+        <p>From content moderation to RAG-based search to synthetic social agents — LLMs are the central disruptive force across all Social Computing subfields.</p>
+      </div>
+    </div>
+    <div style="background:var(--card-bg); border:1px solid var(--border); border-radius:10px; padding:18px 24px; border-left: 4px solid var(--rose);">
+      <div style="font-family:var(--mono); font-size:10px; color:var(--rose); letter-spacing:0.14em; text-transform:uppercase; margin-bottom:8px;">The Modern Social Computing Stack</div>
+      <div style="font-family:var(--mono); font-size:13px; color:var(--ink-mid); line-height:2;">
+        Social Graph (GNN) → Community Detection (Louvain) → Diffusion (IC / LT) → Recommender (LightGCN / SASRec) → Trust (EigenTrust) → Sentiment (BERT) → Safety (LLM Moderation) → RAG Search
+      </div>
+    </div>
+  </div>
+
+</div><!-- end deck -->
+
+<!-- Navigation Bar -->
+<div class="nav">
+  <div class="nav-left">
+    <button class="nav-btn" id="prevBtn">← Prev</button>
+    <span class="nav-counter" id="counter">01 / 15</span>
+    <button class="nav-btn" id="nextBtn">Next →</button>
+  </div>
+  <div class="nav-dots" id="dots"></div>
+  <div class="nav-title" id="slideTitle">Social Computing</div>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+
+  const titles = [
+    "Cover", "What is Social Computing", "Network Fundamentals",
+    "Centrality Measures", "Community Detection", "Information Diffusion",
+    "Recommender Systems", "Trust & Reputation", "Crowdsourcing",
+    "Sentiment Analysis", "Privacy & Ethics", "Game Theory",
+    "AI & Social Computing", "AI Impact on IS&R", "Summary"
+  ];
+
+  const dotsEl = document.getElementById('dots');
+  const counter = document.getElementById('counter');
+  const progress = document.getElementById('progress');
+  const slideTitle = document.getElementById('slideTitle');
+
+  slides.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === 0 ? ' active' : '');
+    d.addEventListener('click', () => goTo(i));
+    dotsEl.appendChild(d);
+  });
+
+  function updateUI() {
+    document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === current));
+    counter.textContent = String(current + 1).padStart(2, '0') + ' / ' + String(total).padStart(2, '0');
+    progress.style.width = ((current + 1) / total * 100) + '%';
+    slideTitle.textContent = titles[current] || '';
+  }
+
+  function goTo(n) {
+    const clamped = Math.max(0, Math.min(total - 1, n));
+    if (clamped === current) return;
+    const old = current;
+    current = clamped;
+    slides[old].classList.remove('active');
+    slides[old].classList.add('exit-left');
+    setTimeout(() => slides[old].classList.remove('exit-left'), 450);
+    slides[current].classList.add('active');
+    updateUI();
+  }
+
+  document.getElementById('prevBtn').addEventListener('click', () => goTo(current - 1));
+  document.getElementById('nextBtn').addEventListener('click', () => goTo(current + 1));
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') goTo(current + 1);
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') goTo(current - 1);
+  });
+
+  updateUI();
+</script>
+</body>
+</html>
